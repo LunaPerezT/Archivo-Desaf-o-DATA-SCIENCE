@@ -1,0 +1,35 @@
+version: '3.8'
+
+services:
+  chatbot-complete:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: chatbot-sql-complete
+    ports:
+      - "3001:3001"
+      - "5000:5000"
+      - "11434:11434"
+    environment:
+      - PORT=3001
+      - DATABASE_URL=${DATABASE_URL}
+      - OLLAMA_URL=http://localhost:11434
+      - OLLAMA_MODEL=qwen3:8b
+      - NODE_ENV=production
+      - PYTHONUNBUFFERED=1
+    env_file:
+      - .env
+    volumes:
+      - ollama-data:/root/.ollama
+      - ./logs:/app/logs
+    restart: unless-stopped
+    networks:
+      - chatbot-network
+
+volumes:
+  ollama-data:
+    driver: local
+
+networks:
+  chatbot-network:
+    driver: bridge

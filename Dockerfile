@@ -51,4 +51,10 @@ autorestart=true" > /etc/supervisor/conf.d/supervisord.conf
 
 EXPOSE 3001 5000 11434
 
+# Descargar modelo Qwen3 durante la construcción
+RUN /usr/local/bin/ollama serve & \
+    sleep 5 && \
+    /usr/local/bin/ollama pull qwen3:8b && \
+    pkill ollama
+
 CMD ["/usr/bin/supervisord"]

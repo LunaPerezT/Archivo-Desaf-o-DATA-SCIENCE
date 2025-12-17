@@ -1,30 +1,40 @@
 /**
- * Generador de gráficas usando Chart.js
+ * Generador de gráficas usando QuickChart API (sin canvas nativo)
  */
 
-const { ChartJSNodeCanvas } = require('chartjs-node-canvas');
-
-const width = 800;
-const height = 600;
-const chartJSNodeCanvas = new ChartJSNodeCanvas({ 
-    width, 
-    height,
-    backgroundColour: 'white'
-});
+const https = require('https');
 
 async function generarGraficaBase64(tipo, datos) {
     try {
         // Convertir tipo 'column' a 'bar' para Chart.js
         const chartType = tipo === 'column' ? 'bar' : tipo;
         
-        const configuration = crearConfiguracionGrafica(chartType, datos, tipo === 'bar');
-        const buffer = await chartJSNodeCanvas.renderToBuffer(configuration);
-        const base64 = buffer.toString('base64');
+        const config = crearConfiguracionGrafica(chartType, datos, tipo === 'bar');
+        
+        // Usar QuickChart API (servicio gratuito para generar gráficos)
+        const chartConfig = encodeURIComponent(JSON.stringify(config));
+        const url = `https://quickchart.io/chart?c=${chartConfig}&width=800&height=600&format=png`;
+        
+        // Descargar la imagen
+        const imageBuffer = await descargarImagen(url);
+        const base64 = imageBuffer.toString('base64');
+        
         return `data:image/png;base64,${base64}`;
     } catch (error) {
         console.error('Error generando gráfica:', error);
         return null;
     }
+}
+
+function descargarImagen(url) {
+    return new Promise((resolve, reject) => {
+        https.get(url, (res) => {
+            const chunks = [];
+            res.on('data', (chunk) => chunks.push(chunk));
+            res.on('end', () => resolve(Buffer.concat(chunks)));
+            res.on('error', reject);
+        }).on('error', reject);
+    });
 }
 
 function crearConfiguracionGrafica(chartType, datos, esHorizontal) {
@@ -49,8 +59,6 @@ function crearConfiguracionGrafica(chartType, datos, esHorizontal) {
             }]
         },
         options: {
-            responsive: true,
-            maintainAspectRatio: false,
             plugins: {
                 legend: {
                     display: chartType === 'pie',
@@ -71,7 +79,7 @@ function crearConfiguracionGrafica(chartType, datos, esHorizontal) {
                     beginAtZero: true,
                     grid: { display: true }
                 }
-            } : {}
+            } : undefined
         }
     };
     
